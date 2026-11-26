@@ -44,7 +44,11 @@ echo "🗄️ Applying database migrations..."
 MODE=prod pnpm db.migrate
 
 echo "🔄 Restarting with PM2..."
-pnpm run pm2.restart || echo "PM2 restart failed :("
+pnpm run pm2.restart
 
-echo "Deployed at $(date +%Y.%m.%d-%H:%M:%S)" > .deploy.info
+deployed_at=$(date +%Y.%m.%d-%H:%M:%S)
+deploy_info_tmp=$(mktemp .deploy.info.XXXXXX)
+trap 'rm -f "$deploy_info_tmp"' EXIT
+printf 'Deployed at %s\n' "$deployed_at" > "$deploy_info_tmp"
+mv -f "$deploy_info_tmp" .deploy.info
 echo "✅ Deployment completed!"

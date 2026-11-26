@@ -3,6 +3,7 @@ import { messages } from "../../../common/i18n/messages";
 import { getTelegramUserIdSecureHash } from "../../../common/telegram/telegramUserId";
 import { aiService, AiRateLimitError } from "../../AI/service";
 import { telegramMoodEntry } from "../commands/addMoodEntry";
+import { telegramAdminCommand } from "../commands/admin";
 import { telegramDebugCommand } from "../commands/debug";
 import { telegramErrorCommand } from "../commands/error";
 import { telegramForgetMeCommand } from "../commands/forgetMe";
@@ -47,6 +48,10 @@ const getReply: TTelegramGetReplyFn = async (props) => {
 
   if (telegramDebugCommand.test(props)) {
     return telegramDebugCommand.getReply(props);
+  }
+
+  if (telegramAdminCommand.test(props)) {
+    return telegramAdminCommand.getReply(props);
   }
 
   if (telegramLastCommand.test(props)) {

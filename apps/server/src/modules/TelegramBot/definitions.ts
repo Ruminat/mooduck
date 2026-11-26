@@ -36,4 +36,6 @@ export type TTelegramCommand =
   | "/settings"
   | "/help"
   | "/debug"
+  | "/admin-stats"
+  | "/admin-deploy-info"
   | "/forgetMe";

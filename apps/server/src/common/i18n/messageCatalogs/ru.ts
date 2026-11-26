@@ -74,8 +74,16 @@ export const ru: TMessages = {
   },
 
   debug: {
-    adminOnly: "Эта команда только для администраторов.",
     on: "Debug: включён",
     off: "Debug: выключен",
+  },
+
+  admin: {
+    adminOnly: "Эта команда только для администраторов.",
+    privateChatOnly: "Отправь эту команду в личном чате с ботом.",
+    stats: ({ users, messages, moods }) =>
+      `<b>Статистика бота</b>\nПользователей: ${users}\nСохранённых сообщений: ${messages}\nЗаписей настроения: ${moods}`,
+    lastDeploy: (timestamp) => `Последний деплой (время сервера): ${timestamp}`,
+    noDeployInfo: "Данные о деплое недоступны.",
   },
 };

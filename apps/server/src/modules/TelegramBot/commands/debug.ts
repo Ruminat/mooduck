@@ -9,13 +9,13 @@ export const telegramDebugCommand = {
   },
 
   getReply: (props) => {
-    const strings = messages(props.locale).debug;
+    const strings = messages(props.locale);
 
     if (!isAdminLogin(props.message.from?.username)) {
-      return { text: strings.adminOnly };
+      return { text: strings.admin.adminOnly };
     }
 
     const enabled = toggleTelegramBotDebug();
-    return { text: enabled ? strings.on : strings.off };
+    return { text: enabled ? strings.debug.on : strings.debug.off };
   },
 } satisfies TTelegramCommandMethods;

@@ -69,9 +69,17 @@ Send <code>${phrase}</code> to confirm — anything else cancels it.`,
   },
 
   debug: {
-    adminOnly: "This command is for admins only.",
     on: "Debug: on",
     off: "Debug: off",
+  },
+
+  admin: {
+    adminOnly: "This command is for admins only.",
+    privateChatOnly: "Send this command in a private chat with the bot.",
+    stats: ({ users, messages, moods }: { users: number; messages: number; moods: number }) =>
+      `<b>Bot statistics</b>\nUsers: ${users}\nStored chat messages: ${messages}\nMood entries: ${moods}`,
+    lastDeploy: (timestamp: string) => `Last deployment (server time): ${timestamp}`,
+    noDeployInfo: "Deployment information is unavailable.",
   },
 };
 
