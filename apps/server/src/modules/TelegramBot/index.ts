@@ -3,6 +3,7 @@ import { Express } from "express";
 import TelegramBot from "node-telegram-bot-api";
 import { getEnvironmentVariables } from "../../common/config/environment";
 import { telegramOnMessage } from "./handlers/onMessage";
+import { registerTelegramWebhook } from "./registerTelegramWebhook";
 
 /**
  * Constant-time comparison of the secret Telegram echoes back in the
@@ -25,10 +26,11 @@ function isValidWebhookSecret(provided: string | undefined, expected: string): b
 }
 
 export type TMooDuckTelegramLifecycle = {
+  startWebhookRegistration?: () => void;
   shutdownTelegram: () => Promise<void>;
 };
 
-export async function setupMooDuckTelegramBot(app: Express): Promise<TMooDuckTelegramLifecycle | undefined> {
+export function setupMooDuckTelegramBot(app: Express): TMooDuckTelegramLifecycle | undefined {
   const {
     telegramBot: { token, webhookDomain, webhookPath, webhookSecret },
   } = getEnvironmentVariables();
@@ -45,7 +47,7 @@ export async function setupMooDuckTelegramBot(app: Express): Promise<TMooDuckTel
     }
 
     const bot = new TelegramBot(token);
-    const url = `${webhookDomain}${webhookPath}`;
+    telegramOnMessage(bot);
 
     app.post(webhookPath, (req, res) => {
       // Only Telegram knows the secret; anyone else POSTing to this path is rejected
@@ -59,49 +61,27 @@ export async function setupMooDuckTelegramBot(app: Express): Promise<TMooDuckTel
       res.sendStatus(200);
     });
 
-    try {
-      await bot.deleteWebHook();
-      await bot.setWebHook(url, { secret_token: webhookSecret });
-
-      const info = await bot.getWebHookInfo();
-      const me = await bot.getMe();
-
-      console.log(`🤖 Running telegram bot ${me.username ?? "???"} on ${info.url}`);
-
-      if (info.pending_update_count > 0) {
-        console.log(`The bot has ${info.pending_update_count} pending updates`);
-      }
-
-      listen(bot);
-    } catch (error) {
-      console.error("❌ Webhook setup failed:", error);
-    }
-
+    const controller = new AbortController();
+    let registration: Promise<void> | undefined;
     return {
+      startWebhookRegistration: () => {
+        registration ??= registerTelegramWebhook({
+          token,
+          url: `${webhookDomain}${webhookPath}`,
+          secret: webhookSecret,
+          signal: controller.signal,
+        });
+      },
       shutdownTelegram: async () => {
-        const id = setTimeout(() => {
-          console.error("Could not close Telegram webhook in time, forcefully shutting down");
-          process.exit(1);
-        }, 5000);
-
-        try {
-          const removed = await bot.deleteWebHook();
-
-          if (removed) {
-            console.log("✅ Telegram webhook removed");
-          } else {
-            console.log("⚠️ Couldn't remove the telegram bot webhook");
-          }
-        } finally {
-          clearTimeout(id);
-        }
+        controller.abort();
+        await registration;
       },
     };
   }
 
   const pollingBot = new TelegramBot(token, { polling: true });
 
-  listen(pollingBot);
+  telegramOnMessage(pollingBot);
 
   console.log(`🤖 Running telegram bot in polling mode`);
 
@@ -112,8 +92,4 @@ export async function setupMooDuckTelegramBot(app: Express): Promise<TMooDuckTel
       }
     },
   };
-}
-
-function listen(bot: TelegramBot) {
-  telegramOnMessage(bot);
 }

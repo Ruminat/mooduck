@@ -71,7 +71,7 @@ app.get("/health", (req, res) => res.status(200).json({ status: "OK" }));
 
 /**
  * 404 + uncaught-error handlers. Registered last, after every route including
- * the Telegram webhook (added asynchronously by setupMooDuckTelegramBot).
+ * the Telegram webhook.
  */
 function registerFallbackHandlers() {
   app.use((req, res) => {
@@ -103,7 +103,7 @@ async function bootstrap() {
   // bot does needs the database, so coming up without one only hides the problem.
   await assertDatabaseReachable();
 
-  const telegramLifecycle = await setupMooDuckTelegramBot(app);
+  const telegramLifecycle = setupMooDuckTelegramBot(app);
 
   // Mount the web API after the Telegram webhook and BEFORE the fallback handlers
   // below — Express matches in registration order, so an /api route registered
@@ -114,11 +114,9 @@ async function bootstrap() {
   registerFallbackHandlers();
 
   const server = app
-    .listen(port, "127.0.0.1", (error) => {
-      if (error) {
-        console.log("Server error!", error);
-      }
-
+    .listen(port, "127.0.0.1")
+    .once("listening", () => {
+      telegramLifecycle?.startWebhookRegistration?.();
       console.log(`
     🚀 Server running in ${isDev ? "development" : "PRODUCTION"} mode
     📡 Listening on port ${port}
